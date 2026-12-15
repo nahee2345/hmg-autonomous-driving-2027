@@ -14,7 +14,7 @@
 ## 1. 현재 상태 및 실증 근거 (2026-12-15)
 | 증거 등급 | 결과 |
 |---|---|
-| 오프라인 단위 시험 | 2d0ac9b에서 84/84 PASS, GitHub Actions #49571242073 |
+| 오프라인 단위 시험 | 94ce2ec에서 108/108 PASS, GitHub Actions #49572006243 |
 | 합성 1차원 폐루프 | 동일 커밋에서 7/7 PASS |
 | 합성 2차원 폐루프 | 동일 커밋에서 5/5 PASS |
 | 경로 순환 회귀 시험 | 45e5024에서 PASS |
@@ -22,7 +22,7 @@
 | AI E2E 학습·추론 | NOT RUN |
 | MORAI/대회 환경 | NOT RUN |
 
-검증 링크: https://github.com/nahee2345/hmg-autonomous-driving-2027/actions/runs/49571242073
+검증 링크: https://github.com/nahee2345/hmg-autonomous-driving-2027/actions/runs/49572006243
 초기 기준선 26/26: https://github.com/nahee2345/hmg-autonomous-driving-2027/actions/runs/49563794537
 현재 파일에 새로운 변경이 있는 경우 위 PASS를 최신 HEAD의 결과로 간주하지 말고 정확한 커밋 SHA와 실행 로그를 확인한다.
 
@@ -66,7 +66,7 @@ GitHub Actions: .github/workflows/offline-tests.yml, ubuntu-24.04 / Python 3.12.
 Gate: 서버 실제 연결, 센서 100 tick 연속 수신(설정 주기에 따라), 프레임 순서/시간/좌표/명령 응답 검증, 자원 해제. 공통 계약과 오프라인 센서 동기화·전문가 연결 초안 구현. 실제 센서 수신은 미검증.
 
 ### Stage 2 — 기본 도심 전문가 주행 [부분 구현]
-지도 방향성 lane graph(완료: 합성 Dijkstra·경유지·차단·lookahead), CARLA map topology 변환(미구현), ego 위치 추정(미구현), 합성 pose 경로 매칭·진행률(초기 구현), 경로 이탈 복구(미구현), 곡률/속도 프로파일·차선 추종·조향·가감속(초안), 실제 정차·도착 판정. 2D kinematic bicycle 오프라인 모형에서 횡방향 오차/곡선/경유지 시험 5/5 PASS. 지도와 센서 기반 평가 분리.
+지도 방향성 lane graph(완료: 합성 Dijkstra·경유지·차단·lookahead), CARLA map topology 변환(미구현), 합성 GNSS·IMU·속도 기반 ego 위치 추정(초기 구현), 합성 pose 경로 매칭·진행률(초기 구현), 경로 이탈 복구(미구현), 곡률/속도 프로파일·차선 추종·조향·가감속(초안), 실제 정차·도착 판정. 2D kinematic bicycle 오프라인 모형에서 횡방향 오차/곡선/경유지 시험 5/5 PASS. 지도와 센서 기반 평가 분리.
 Gate: 합성 그래프 유효성/연결/순환/차단·경유지 시험 및 폐루프 수치 안정성; CARLA 일반 직선·곡선·제한속도·경로·목적지 정차를 10회 이상, 충돌/이탈/개입 없이 통과. 허용 오차와 도착 구역은 차량 크기와 지도 기준으로 확정.
 
 ### Stage 3 — 전문가 주행 데이터 자동 수집 [미구현]
@@ -176,5 +176,7 @@ GitHub Actions는 CPU 단위/합성 폐루프 및 회귀 검증. 로컬 RTX 5060
 ### GNSS·IMU 및 통합 파이프라인 작업
 - localization.py: GNSS는 지도 로컬 XY/후륜축 기준의 이미 변환된 위치(m)와 표준편차(m), IMU는 ego 기준 yaw rate(rad/s)·절대 heading(rad), ego는 속도(m/s). IMU+속도는 현재 tick 필수, GNSS는 간헐적 선택 입력이지만 초기화 및 주기적인 절대 위치 보정에 필수. 과거 GNSS를 중복 융합하지 않는다. 현 단계는 상보 필터이며 EKF/실제 공분산이 아니다. 초기 GNSS 허용 sigma 0.5m, innovation 1.5m, GNSS 최대 미갱신 1초, motion 시간 간격 0.25초, heading 불일치 0.5rad 임시 기준. 장시간 motion 소실 시 재위치추정/명시적 reset 필요. heading, 위치, 속도 단위/기준 프레임 강제. 실제 GNSS 지리 좌표 ENU 변환, IMU 중력/자세/바이어스, 센서 lever arm, GNSS 지연 보정은 미구현.
 - route_pipeline.py: snapshot→Localizer→Observation→RouteFollower→Command. 위치추정/관측 시간/속도 불일치, 경로 불일치, 센서 오류 시 정지 명령. 정상 연속 3 tick 후 주행 재개, 명령 유효기간 0.05초 및 superseded 명령 차단. 어댑터 watchdog 실제 호출은 미구현. 이전 ExpertPipeline은 별도 기준선 유지. 실제 CARLA/실차 안전 검증 아님.
-- test_localization.py 신규 단위 시험 24개 등록. 최신 CI 결과 확인 전 pending. 기존 84개 및 1D 7/7, 2D 5/5는 이전 커밋 검증 결과.
+- test_localization.py 신규 단위 시험 24개 등록. 실제 CI #49572006243 완료: 108/108 단위, 1D 7/7, 2D 5/5 PASS. 검증 코드 SHA 94ce2ecdb0260e7de578b1d94cd2b68fff6325d4. 기존 2D 시나리오는 합성 truth pose 기반으로, 신규 localization 통합 폐루프 성공을 뜻하지 않는다.
 - 다음: 합성 센서 오차/누락을 포함한 통합 2D 폐루프 주행 및 독립 truth 평가, 객체 추적·예측/차선변경 판단, 데이터 수집/E2E·GPU. CARLA 설치 아직 불필요. 모든 파일명 고정.
+
+최신 확인: https://github.com/nahee2345/hmg-autonomous-driving-2027/actions/runs/49572006243 . 다음 구현 우선순위는 GNSS/IMU 오차와 누락을 포함하는 통합 폐루프 및 독립 truth 평가. 이후 객체 추적·예측과 교차로·차선변경 판단, 데이터 수집·E2E, GPU 검증. CARLA 설치는 아직 불필요.
