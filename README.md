@@ -31,6 +31,7 @@ git clone https://github.com/nahee2345/hmg-autonomous-driving-2027.git
 cd hmg-autonomous-driving-2027
 python3 -m unittest discover -s tests -v
 python3 -m hmg_drive.offline_sim --output offline-report.json
+python3 -m hmg_drive.offline_2d --output offline-2d-report.json
 ```
 GitHub Actions: .github/workflows/offline-tests.yml, ubuntu-24.04 / Python 3.12. push/PR/수동 실행 시 단위 시험과 합성 시나리오 평가, offline-report.json artifact 저장. 시나리오 실패 시 exit code 1. 일반 호스팅 러너에는 CARLA/GPU 실제 실행이 설정되어 있지 않다.
 
@@ -43,6 +44,9 @@ GitHub Actions: .github/workflows/offline-tests.yml, ubuntu-24.04 / Python 3.12.
 | hmg_drive/offline_sim.py | 1차원 이상화된 종방향 폐루프 및 7개 고정 시나리오 평가 |
 | hmg_drive/sensors.py | 센서 명세/패킷/시간 동기화/유효성 검사 |
 | hmg_drive/pipeline.py | 동기화 결과 → 인지 계약 → 전문가 제어 연결 및 오류 차단 |
+| hmg_drive/vehicle_2d.py | 후륜축 기준 2D bicycle 운동학·가감속 적분 |
+| hmg_drive/path_following.py | 경로 진행률 제한·횡오차/헤딩/곡률·속도 미리보기 및 제어 연결 |
+| hmg_drive/offline_2d.py | 합성 그래프-경로-제어-운동학 폐루프 5개 시나리오 및 궤적 JSON |
 | tests/ | 단위/회귀 시험 |
 | docs/validation.md | 검증 전략 |
 | .github/workflows/offline-tests.yml | 실제 CI |
@@ -98,7 +102,7 @@ E. 반복 검증 및 개선: 장기 목표 2,000회 이상 독립·다양한 시
 지표: 목적지·경유지 도달, 시간·거리 진행률, 충돌/법규 위반/이탈/사람 개입, 실패 종류, 최소 간격, 속도·가감속·조향 부드러움, 센서/추론 지연 및 메모리. 기본 시나리오 100% 완주, 충돌/위반/개입 0회 목표; 미학습 완주율 95% 이상 목표. 분모, seed, 시나리오 난이도, 필연적 실패 별도 기록. 주행 시간은 안전보다 후순위. 수치를 달성하지 못하면 PASS 금지.
 
 ## 6. 다음 작업 순서 — CARLA 없이 우선 진행
-1. 2D kinematic bicycle 폐루프 + 경로 arclength 추적, 차선 중심 오차/헤딩/곡률·목적지 평가; 합성 교차로의 경로 매칭. 경로 그래프와 종방향 시뮬레이터는 현재 독립 모듈로 실제 결합은 아직 없다.
+1. 2D kinematic bicycle + 경로 추적 초기 구현 및 CI 등록. 5개 기본 시나리오 검증 결과 확인 후 다음 작업: GNSS/IMU 위치 추정, 관측 기반 route match 연결, 센서 pipeline과 2D follower 결합, 경로 이탈 복구 및 경로 교차/분기에서의 매칭 검증.
 2. 센서 공통 프레임·시간 동기화·좌표계 및 adapter Protocol, 모의 입력/리플레이/단위 변환 시험; GNSS/IMU 합성 위치 추정.
 3. 주변 객체 추적/예측, 차선 변경/교차로 상태 판단 초안 및 합성 단위 시험. 정상 기본 시험 우선, 고위험 확장 시험은 기본 완성 후.
 4. 전문가 데이터 manifest/검증/split/기록 재생, CPU toy E2E 학습·추론 시험(필요 시 별도 optional dependency, CI에서 실제 설치·시험).
@@ -149,3 +153,8 @@ GitHub Actions는 CPU 단위/합성 폐루프 및 회귀 검증. 로컬 RTX 5060
 - 모든 수정은 동일한 저장소/동일 파일 경로에 적용한다. README.md, 소스, 시험, CI 파일명에 버전 번호나 날짜를 붙여 사본을 생성하지 않는다. 기존 파일을 갱신하고 버전 이력은 Git 커밋으로만 관리한다. 새로운 역할의 모듈은 의미 있는 고정 이름으로 추가한다.
 - 코드가 바뀔 때마다 같은 README.md의 현재 상태·센서 역할·인터페이스·시험 명령·결과·한계·다음 작업을 함께 갱신한다. 실행 전에는 미검증, 실행 중에는 pending, 실제 로그 확인 후 PASS/FAIL 및 링크를 기록한다. 기존 확인된 결과를 새 코드의 결과로 오인하지 않는다.
 - 2026-12-15: 센서 패킷·동기화·전문가 파이프라인 연결 및 19개 시험 추가. 이전 기준선 47/47 및 1D 7/7 확인. 신규 CI #49567364485 실제 로그 확인: 66/66 단위 시험, 7/7 합성 1D 시나리오 PASS. 검증 대상 코드 SHA 6cd0df3575bad8fd20a8ae347e2351f4c1d85014. 다음 작업: 6절 1번 2D 폐루프/경로 결합, localization 및 실제 payload contract, 상태 기반 복구, 로컬 GPU 시험 준비. CARLA 설치 아직 필요 없음.
+
+- 2D 초기 구현: vehicle_2d.py / path_following.py / offline_2d.py와 test_path_following.py 추가. 18개 단위 시험(하위 시나리오 포함), 5개 합성 폐루프(직선, 초기 횡오차, 좌/우 곡선, 고속 직선) 등록. 기존 파일은 동일 경로 갱신. 실제 CI 결과는 해당 커밋 확인 전 pending.
+- 내부 좌표는 오른손 XY, 후륜축 기준 pose, +yaw/+steer 좌회전, +횡오차는 진행 방향 왼쪽. arclength 기준 제한된 구간에서 위치/방향을 매칭하여 먼 분기 경로로 순간 이동하지 않도록 한다. 순방향 곡률 feedforward와 기존 baseline 조향, 40m 이내 곡률/속도 제한 사전 감속, 목적지 거리 연결. road 입력의 신호/장애물/route_valid는 유지. 실제 CARLA 좌표 변환 미검증.
+- 2D 시험 자체 기준: 경로 오차 최대 1.0m 이하, invalid match 0, 목표점 거리 5m 이하 및 속도 0.2m/s 이하, 지정 경유 edge 끝 통과, 목적지 종방향 초과 0.1m 이하, 제한속도 초과 없음(초기 과속 제외). 차량 폭/충돌 형상·주행 차선 경계가 없는 후륜축 점 모델이므로 실제 차선 이탈/충돌 PASS로 표기 금지. 시나리오 관측은 합성 truth이고 동역학·센서 노이즈/지연·교통·교차로 실제 인지 미구현. route follower는 아직 sensor pipeline과 결합되지 않았으며 전역 재탐색/복구는 미구현.
+- 다음: 결과 확인 후 위치추정/GNSS·IMU와 센서→경로→제어 연결 검증, watchdog 및 상태 기반 복구, 객체 추적·예측, 데이터/학습, GPU 테스트. CARLA 설치 아직 불필요.

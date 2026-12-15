@@ -15,8 +15,13 @@ jobs:
       - name: Synthetic closed-loop scenarios
         if: always()
         run: python -m hmg_drive.offline_sim --output offline-report.json
+      - name: Synthetic 2D closed-loop scenarios
+        if: always()
+        run: python -m hmg_drive.offline_2d --output offline-2d-report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: offline-report
-          path: offline-report.json
+          path: |
+            offline-report.json
+            offline-2d-report.json
