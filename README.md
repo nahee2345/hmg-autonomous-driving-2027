@@ -14,14 +14,14 @@
 ## 1. 현재 상태 및 실증 근거 (2026-12-15)
 | 증거 등급 | 결과 |
 |---|---|
-| 오프라인 단위 시험 | 45e5024에서 47/47 PASS, GitHub Actions #49564836899 |
+| 오프라인 단위 시험 | 6cd0df3에서 66/66 PASS, GitHub Actions #49567364485 |
 | 합성 1차원 폐루프 | 동일 커밋에서 7/7 PASS |
 | 경로 순환 회귀 시험 | 45e5024에서 PASS |
 | CARLA 실제 센서·주행 | NOT RUN |
 | AI E2E 학습·추론 | NOT RUN |
 | MORAI/대회 환경 | NOT RUN |
 
-검증 링크: https://github.com/nahee2345/hmg-autonomous-driving-2027/actions/runs/49564836899
+검증 링크: https://github.com/nahee2345/hmg-autonomous-driving-2027/actions/runs/49567364485
 초기 기준선 26/26: https://github.com/nahee2345/hmg-autonomous-driving-2027/actions/runs/49563794537
 현재 파일에 새로운 변경이 있는 경우 위 PASS를 최신 HEAD의 결과로 간주하지 말고 정확한 커밋 SHA와 실행 로그를 확인한다.
 
@@ -148,4 +148,4 @@ GitHub Actions는 CPU 단위/합성 폐루프 및 회귀 검증. 로컬 RTX 5060
 ## 10. 작업 기록 및 파일명 규칙
 - 모든 수정은 동일한 저장소/동일 파일 경로에 적용한다. README.md, 소스, 시험, CI 파일명에 버전 번호나 날짜를 붙여 사본을 생성하지 않는다. 기존 파일을 갱신하고 버전 이력은 Git 커밋으로만 관리한다. 새로운 역할의 모듈은 의미 있는 고정 이름으로 추가한다.
 - 코드가 바뀔 때마다 같은 README.md의 현재 상태·센서 역할·인터페이스·시험 명령·결과·한계·다음 작업을 함께 갱신한다. 실행 전에는 미검증, 실행 중에는 pending, 실제 로그 확인 후 PASS/FAIL 및 링크를 기록한다. 기존 확인된 결과를 새 코드의 결과로 오인하지 않는다.
-- 2026-12-15: 센서 패킷·동기화·전문가 파이프라인 연결 및 19개 시험 추가. 이전 기준선 47/47 및 1D 7/7 확인. 신규 CI 결과는 해당 변경 커밋에서 확인 필요. 다음 작업: 6절 1번 2D 폐루프/경로 결합, localization 및 실제 payload contract, 상태 기반 복구, 로컬 GPU 시험 준비. CARLA 설치 아직 필요 없음.
+- 2026-12-15: 센서 패킷·동기화·전문가 파이프라인 연결 및 19개 시험 추가. 이전 기준선 47/47 및 1D 7/7 확인. 신규 CI #49567364485 실제 로그 확인: 66/66 단위 시험, 7/7 합성 1D 시나리오 PASS. 검증 대상 코드 SHA 6cd0df3575bad8fd20a8ae347e2351f4c1d85014. 다음 작업: 6절 1번 2D 폐루프/경로 결합, localization 및 실제 payload contract, 상태 기반 복구, 로컬 GPU 시험 준비. CARLA 설치 아직 필요 없음.
