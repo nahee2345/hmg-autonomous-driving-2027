@@ -45,6 +45,8 @@ GitHub Actions: .github/workflows/offline-tests.yml, ubuntu-24.04 / Python 3.12.
 | hmg_drive/offline_sim.py | 1차원 이상화된 종방향 폐루프 및 7개 고정 시나리오 평가 |
 | hmg_drive/sensors.py | 센서 명세/패킷/시간 동기화/유효성 검사 |
 | hmg_drive/pipeline.py | 동기화 결과 → 인지 계약 → 전문가 제어 연결 및 오류 차단 |
+| hmg_drive/localization.py | 합성 map XY GNSS/IMU heading·yaw rate/ego speed 상보 융합, GNSS 이상·품질/시간 제한 |
+| hmg_drive/route_pipeline.py | 센서→위치추정→인지 계약→경로 추종→제어, 복구 gate 및 명령 만료 |
 | hmg_drive/vehicle_2d.py | 후륜축 기준 2D bicycle 운동학·가감속 적분 |
 | hmg_drive/path_following.py | 경로 진행률 제한·횡오차/헤딩/곡률·속도 미리보기 및 제어 연결 |
 | hmg_drive/offline_2d.py | 합성 그래프-경로-제어-운동학 폐루프 5개 시나리오 및 궤적 JSON |
@@ -170,3 +172,9 @@ GitHub Actions는 CPU 단위/합성 폐루프 및 회귀 검증. 로컬 RTX 5060
 | highway_straight | 0.000 | 0 | 3.000 | 0 | PASS |
 시험 로그: https://github.com/nahee2345/hmg-autonomous-driving-2027/actions/runs/49571242073
 목적지 3m 전 정지는 기존 clearance=3m에 따른 현재 모형의 결과이며 대회 목적지 판정은 미확정이다. 차체 폭, 조향 응답 지연, 실제 충돌, 실제 GPS/IMU 또는 카메라/LiDAR를 검증한 것이 아니다. 다음 구현 우선순위: 합성 GNSS/IMU 위치 추정 및 sensor snapshot→인지/위치→route follower→제어 통합, 오류 복구 및 watchdog. 로컬 GPU 실측 아직 없음. CARLA 설치 불필요.
+
+### GNSS·IMU 및 통합 파이프라인 작업
+- localization.py: GNSS는 지도 로컬 XY/후륜축 기준의 이미 변환된 위치(m)와 표준편차(m), IMU는 ego 기준 yaw rate(rad/s)·절대 heading(rad), ego는 속도(m/s). IMU+속도는 현재 tick 필수, GNSS는 간헐적 선택 입력이지만 초기화 및 주기적인 절대 위치 보정에 필수. 과거 GNSS를 중복 융합하지 않는다. 현 단계는 상보 필터이며 EKF/실제 공분산이 아니다. 초기 GNSS 허용 sigma 0.5m, innovation 1.5m, GNSS 최대 미갱신 1초, motion 시간 간격 0.25초, heading 불일치 0.5rad 임시 기준. 장시간 motion 소실 시 재위치추정/명시적 reset 필요. heading, 위치, 속도 단위/기준 프레임 강제. 실제 GNSS 지리 좌표 ENU 변환, IMU 중력/자세/바이어스, 센서 lever arm, GNSS 지연 보정은 미구현.
+- route_pipeline.py: snapshot→Localizer→Observation→RouteFollower→Command. 위치추정/관측 시간/속도 불일치, 경로 불일치, 센서 오류 시 정지 명령. 정상 연속 3 tick 후 주행 재개, 명령 유효기간 0.05초 및 superseded 명령 차단. 어댑터 watchdog 실제 호출은 미구현. 이전 ExpertPipeline은 별도 기준선 유지. 실제 CARLA/실차 안전 검증 아님.
+- test_localization.py 신규 단위 시험 24개 등록. 최신 CI 결과 확인 전 pending. 기존 84개 및 1D 7/7, 2D 5/5는 이전 커밋 검증 결과.
+- 다음: 합성 센서 오차/누락을 포함한 통합 2D 폐루프 주행 및 독립 truth 평가, 객체 추적·예측/차선변경 판단, 데이터 수집/E2E·GPU. CARLA 설치 아직 불필요. 모든 파일명 고정.
