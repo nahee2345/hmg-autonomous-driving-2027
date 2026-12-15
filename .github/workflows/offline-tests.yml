@@ -12,3 +12,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -v
+      - name: Synthetic closed-loop scenarios
+        if: always()
+        run: python -m hmg_drive.offline_sim --output offline-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: offline-report
+          path: offline-report.json
