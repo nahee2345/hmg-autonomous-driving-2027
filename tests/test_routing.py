@@ -30,3 +30,10 @@ class RoutingTests(unittest.TestCase):
         with self.assertRaises(ValueError): preview((self.bc,self.ab),0.,(1.,))
     def test_bad_block(self):
         with self.assertRaises(ValueError): self.g.route('a','c',blocked=('z',))
+
+    def test_repeated_edge_preview(self):
+        ba=Edge('ba','b','a',((10.,0.),(0.,0.)),5.)
+        x,y,heading=preview((self.ab,ba,self.ab),15.,(0.,))[0]
+        self.assertAlmostEqual(x,5.)
+        self.assertAlmostEqual(y,0.)
+        self.assertAlmostEqual(abs(heading),math.pi)

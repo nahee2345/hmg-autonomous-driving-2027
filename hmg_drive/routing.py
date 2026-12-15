@@ -103,8 +103,8 @@ def preview(route, distance_m: float, offsets_m) -> tuple[tuple[float,float,floa
         if not math.isfinite(offset) or offset < 0:
             raise ValueError("invalid lookahead")
         remaining = distance_m+offset
-        for e in route:
-            if remaining <= e.length_m or e is route[-1]:
+        for i, e in enumerate(route):
+            if remaining <= e.length_m or i == len(route)-1:
                 result.append(e.sample(remaining))
                 break
             remaining -= e.length_m
