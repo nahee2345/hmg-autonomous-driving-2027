@@ -14,14 +14,15 @@
 ## 1. 현재 상태 및 실증 근거 (2026-12-15)
 | 증거 등급 | 결과 |
 |---|---|
-| 오프라인 단위 시험 | 6cd0df3에서 66/66 PASS, GitHub Actions #49567364485 |
+| 오프라인 단위 시험 | 2d0ac9b에서 84/84 PASS, GitHub Actions #49571242073 |
 | 합성 1차원 폐루프 | 동일 커밋에서 7/7 PASS |
+| 합성 2차원 폐루프 | 동일 커밋에서 5/5 PASS |
 | 경로 순환 회귀 시험 | 45e5024에서 PASS |
 | CARLA 실제 센서·주행 | NOT RUN |
 | AI E2E 학습·추론 | NOT RUN |
 | MORAI/대회 환경 | NOT RUN |
 
-검증 링크: https://github.com/nahee2345/hmg-autonomous-driving-2027/actions/runs/49567364485
+검증 링크: https://github.com/nahee2345/hmg-autonomous-driving-2027/actions/runs/49571242073
 초기 기준선 26/26: https://github.com/nahee2345/hmg-autonomous-driving-2027/actions/runs/49563794537
 현재 파일에 새로운 변경이 있는 경우 위 PASS를 최신 HEAD의 결과로 간주하지 말고 정확한 커밋 SHA와 실행 로그를 확인한다.
 
@@ -63,7 +64,7 @@ GitHub Actions: .github/workflows/offline-tests.yml, ubuntu-24.04 / Python 3.12.
 Gate: 서버 실제 연결, 센서 100 tick 연속 수신(설정 주기에 따라), 프레임 순서/시간/좌표/명령 응답 검증, 자원 해제. 공통 계약과 오프라인 센서 동기화·전문가 연결 초안 구현. 실제 센서 수신은 미검증.
 
 ### Stage 2 — 기본 도심 전문가 주행 [부분 구현]
-지도 방향성 lane graph(완료: 합성 Dijkstra·경유지·차단·lookahead), CARLA map topology 변환(미구현), ego 위치 추정·경로 매칭·진행률 및 경로 이탈 복구(미구현), 곡률/속도 프로파일·차선 추종·조향·가감속(초안), 실제 정차·도착 판정. 우선 2D kinematic bicycle 오프라인 모형으로 횡방향 오차/곡선/경유지 시험. 지도와 센서 기반 평가 분리.
+지도 방향성 lane graph(완료: 합성 Dijkstra·경유지·차단·lookahead), CARLA map topology 변환(미구현), ego 위치 추정(미구현), 합성 pose 경로 매칭·진행률(초기 구현), 경로 이탈 복구(미구현), 곡률/속도 프로파일·차선 추종·조향·가감속(초안), 실제 정차·도착 판정. 2D kinematic bicycle 오프라인 모형에서 횡방향 오차/곡선/경유지 시험 5/5 PASS. 지도와 센서 기반 평가 분리.
 Gate: 합성 그래프 유효성/연결/순환/차단·경유지 시험 및 폐루프 수치 안정성; CARLA 일반 직선·곡선·제한속도·경로·목적지 정차를 10회 이상, 충돌/이탈/개입 없이 통과. 허용 오차와 도착 구역은 차량 크기와 지도 기준으로 확정.
 
 ### Stage 3 — 전문가 주행 데이터 자동 수집 [미구현]
@@ -102,7 +103,7 @@ E. 반복 검증 및 개선: 장기 목표 2,000회 이상 독립·다양한 시
 지표: 목적지·경유지 도달, 시간·거리 진행률, 충돌/법규 위반/이탈/사람 개입, 실패 종류, 최소 간격, 속도·가감속·조향 부드러움, 센서/추론 지연 및 메모리. 기본 시나리오 100% 완주, 충돌/위반/개입 0회 목표; 미학습 완주율 95% 이상 목표. 분모, seed, 시나리오 난이도, 필연적 실패 별도 기록. 주행 시간은 안전보다 후순위. 수치를 달성하지 못하면 PASS 금지.
 
 ## 6. 다음 작업 순서 — CARLA 없이 우선 진행
-1. 2D kinematic bicycle + 경로 추적 초기 구현 및 CI 등록. 5개 기본 시나리오 검증 결과 확인 후 다음 작업: GNSS/IMU 위치 추정, 관측 기반 route match 연결, 센서 pipeline과 2D follower 결합, 경로 이탈 복구 및 경로 교차/분기에서의 매칭 검증.
+1. 2D kinematic bicycle + 경로 추적 초기 구현, 5개 기본 시나리오 검증 PASS. 다음 작업: GNSS/IMU 위치 추정, 관측 기반 route match 연결, 센서 pipeline과 2D follower 결합, 경로 이탈 복구 및 경로 교차/분기에서의 매칭 검증.
 2. 센서 공통 프레임·시간 동기화·좌표계 및 adapter Protocol, 모의 입력/리플레이/단위 변환 시험; GNSS/IMU 합성 위치 추정.
 3. 주변 객체 추적/예측, 차선 변경/교차로 상태 판단 초안 및 합성 단위 시험. 정상 기본 시험 우선, 고위험 확장 시험은 기본 완성 후.
 4. 전문가 데이터 manifest/검증/split/기록 재생, CPU toy E2E 학습·추론 시험(필요 시 별도 optional dependency, CI에서 실제 설치·시험).
@@ -154,7 +155,18 @@ GitHub Actions는 CPU 단위/합성 폐루프 및 회귀 검증. 로컬 RTX 5060
 - 코드가 바뀔 때마다 같은 README.md의 현재 상태·센서 역할·인터페이스·시험 명령·결과·한계·다음 작업을 함께 갱신한다. 실행 전에는 미검증, 실행 중에는 pending, 실제 로그 확인 후 PASS/FAIL 및 링크를 기록한다. 기존 확인된 결과를 새 코드의 결과로 오인하지 않는다.
 - 2026-12-15: 센서 패킷·동기화·전문가 파이프라인 연결 및 19개 시험 추가. 이전 기준선 47/47 및 1D 7/7 확인. 신규 CI #49567364485 실제 로그 확인: 66/66 단위 시험, 7/7 합성 1D 시나리오 PASS. 검증 대상 코드 SHA 6cd0df3575bad8fd20a8ae347e2351f4c1d85014. 다음 작업: 6절 1번 2D 폐루프/경로 결합, localization 및 실제 payload contract, 상태 기반 복구, 로컬 GPU 시험 준비. CARLA 설치 아직 필요 없음.
 
-- 2D 초기 구현: vehicle_2d.py / path_following.py / offline_2d.py와 test_path_following.py 추가. 18개 단위 시험(하위 시나리오 포함), 5개 합성 폐루프(직선, 초기 횡오차, 좌/우 곡선, 고속 직선) 등록. 기존 파일은 동일 경로 갱신. 실제 CI 결과는 해당 커밋 확인 전 pending.
+- 2D 초기 구현: vehicle_2d.py / path_following.py / offline_2d.py와 test_path_following.py 추가. 18개 단위 시험(하위 시나리오 포함), 5개 합성 폐루프(직선, 초기 횡오차, 좌/우 곡선, 고속 직선) 등록. 기존 파일은 동일 경로 갱신. 실제 CI #49571242073 완료: 단위 84/84, 1D 7/7, 2D 5/5 PASS. 검증 대상 SHA 2d0ac9b40c3a6290567ffd0428af7efa886069d2.
 - 내부 좌표는 오른손 XY, 후륜축 기준 pose, +yaw/+steer 좌회전, +횡오차는 진행 방향 왼쪽. arclength 기준 제한된 구간에서 위치/방향을 매칭하여 먼 분기 경로로 순간 이동하지 않도록 한다. 순방향 곡률 feedforward와 기존 baseline 조향, 40m 이내 곡률/속도 제한 사전 감속, 목적지 거리 연결. road 입력의 신호/장애물/route_valid는 유지. 실제 CARLA 좌표 변환 미검증.
 - 2D 시험 자체 기준: 경로 오차 최대 1.0m 이하, invalid match 0, 목표점 거리 5m 이하 및 속도 0.2m/s 이하, 지정 경유 edge 끝 통과, 목적지 종방향 초과 0.1m 이하, 제한속도 초과 없음(초기 과속 제외). 차량 폭/충돌 형상·주행 차선 경계가 없는 후륜축 점 모델이므로 실제 차선 이탈/충돌 PASS로 표기 금지. 시나리오 관측은 합성 truth이고 동역학·센서 노이즈/지연·교통·교차로 실제 인지 미구현. route follower는 아직 sensor pipeline과 결합되지 않았으며 전역 재탐색/복구는 미구현.
 - 다음: 결과 확인 후 위치추정/GNSS·IMU와 센서→경로→제어 연결 검증, watchdog 및 상태 기반 복구, 객체 추적·예측, 데이터/학습, GPU 테스트. CARLA 설치 아직 불필요.
+
+### 2D 실제 CI 기록
+| 시나리오 | 최대 후륜축 경로 오차 m | 최종 속도 m/s | 목적지 잔여 직선거리 m | 경로 매칭 실패 | 결과 |
+|---|---:|---:|---:|---:|---|
+| straight | 0.000 | 0 | 3.000 | 0 | PASS |
+| straight_offset | 0.526 | 0 | 3.000 | 0 | PASS |
+| left_curve | 0.300 | 0 | 3.000 | 0 | PASS |
+| right_curve | 0.300 | 0 | 3.000 | 0 | PASS |
+| highway_straight | 0.000 | 0 | 3.000 | 0 | PASS |
+시험 로그: https://github.com/nahee2345/hmg-autonomous-driving-2027/actions/runs/49571242073
+목적지 3m 전 정지는 기존 clearance=3m에 따른 현재 모형의 결과이며 대회 목적지 판정은 미확정이다. 차체 폭, 조향 응답 지연, 실제 충돌, 실제 GPS/IMU 또는 카메라/LiDAR를 검증한 것이 아니다. 다음 구현 우선순위: 합성 GNSS/IMU 위치 추정 및 sensor snapshot→인지/위치→route follower→제어 통합, 오류 복구 및 watchdog. 로컬 GPU 실측 아직 없음. CARLA 설치 불필요.
