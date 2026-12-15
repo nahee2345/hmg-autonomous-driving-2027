@@ -27,6 +27,11 @@ class RoadState:
     route_valid: bool = True
 
     def validate(self):
+        for name in ('speed_mps', 'speed_limit_mps', 'perception_age_s'):
+            if getattr(self, name) is None:
+                raise ValueError(name)
+        if type(self.route_valid) is not bool:
+            raise ValueError('route_valid')
         for name in ('speed_mps','speed_limit_mps','perception_age_s','stop_line_m','lead_gap_m','lead_speed_mps','crossing_conflict_m','destination_m'):
             value = getattr(self,name)
             if value is not None and (not math.isfinite(value) or value < 0):

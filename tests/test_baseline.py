@@ -32,4 +32,9 @@ class TestBaseline(unittest.TestCase):
     def test_conflict_over_green(self): self.assertEqual(self.p.step(replace(self.s,signal=Signal.GREEN,crossing_conflict_m=4.)).reason,'emergency_brake')
     def test_highway_clear(self): self.assertEqual(self.p.step(RoadState(25.,30.)).target_speed_mps,30.)
 
+    def test_missing_speed(self): self.assertEqual(self.p.step(replace(self.s,speed_mps=None)).reason,'invalid_input')
+    def test_missing_limit(self): self.assertEqual(self.p.step(replace(self.s,speed_limit_mps=None)).reason,'invalid_input')
+    def test_missing_age(self): self.assertEqual(self.p.step(replace(self.s,perception_age_s=None)).reason,'invalid_input')
+    def test_invalid_route_type(self): self.assertEqual(self.p.step(replace(self.s,route_valid='false')).reason,'invalid_input')
+
 if __name__ == '__main__': unittest.main()
